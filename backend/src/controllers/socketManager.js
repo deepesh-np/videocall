@@ -7,7 +7,15 @@ let messages = {};
 let timeOnline = {};
 
 export const connectToSocket = (server) => {
-  const io = new Server(server);
+  const io = new Server(server, {
+    cors: {
+      origin: '*',
+      methods:  ['GET', 'POST'],
+      allowedHeaders: ['*'],
+      credentials: true
+    }
+}
+);
 
   io.on('connection', (socket) => {
     socket.on('join-call', (path) => {
@@ -18,7 +26,7 @@ export const connectToSocket = (server) => {
 
       timeOnline[socket.id] = new Date();
 
-      for (let a = 0; a < connections[path].length; i++) {
+      for (let a = 0; a < connections[path].length; a++) {
         io.to(connections[path][a]).emit(
           'user joined',
           socket.id,
@@ -37,13 +45,13 @@ export const connectToSocket = (server) => {
         }
       }
     });
-  });
+  
 
   socket.on('signal', (told, message) => {
     io.to(told).emit('signal', socket.id, message);
   });
 
-  socket.on('chat-message', (date, sender) => {
+  socket.on('chat-message', (data, sender) => {
     //high order advance js
     const [matchingRoom, found] = Object.entries(connections).reduce(
       ([room, isFound], [roomKey, roomValue]) => {
@@ -74,9 +82,9 @@ export const connectToSocket = (server) => {
     }
   });
 
-  socket.on('disconnnect', () => {
+  socket.on('disconnect', () => {
 
-    var diffiTime = Math.abs(timeOnline[socket.id] - new Date())
+    var diffiTime = Math.abs(timeOnline[socket.id]-new Date())
     var key 
 
     for(const [k, v] of JSON.parse(JSON.stringify(Object.entries(connections)))){
@@ -101,6 +109,6 @@ export const connectToSocket = (server) => {
       }
     }
   });
-
+});
   return io;
 };
