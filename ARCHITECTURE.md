@@ -1,6 +1,6 @@
-# Apna Video Call — Architecture & Interview Guide
+# meet.me — Architecture & Interview Guide
 
-This document explains the end-to-end architecture, technology choices, tradeoffs, security design, scaling blueprint, and high-signal interview questions for **Apna Video Call**.
+This document explains the end-to-end architecture, technology choices, tradeoffs, security design, scaling blueprint, and high-signal interview questions for **meet.me**.
 
 ---
 

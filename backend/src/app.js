@@ -77,7 +77,7 @@ app.use((err, req, res, next) => {
     err?.name === 'MongoNetworkError' ||
     err?.message?.includes('buffering timed out')
   ) {
-    console.warn('[Apna Video Call] Database offline — returning fallback response');
+    console.warn('[meet.me] Database offline — returning fallback response');
     if (req.method === 'GET') {
       return res.json(req.path.endsWith('s') || req.path.endsWith('s/') ? [] : {});
     }
@@ -85,7 +85,7 @@ app.use((err, req, res, next) => {
       .status(503)
       .json({ message: 'Service temporarily unavailable (database offline)' });
   }
-  console.error('[Apna Video Call] Unhandled request error:', err?.message || err);
+  console.error('[meet.me] Unhandled request error:', err?.message || err);
   return res.status(500).json({ message: 'Internal server error' });
 });
 

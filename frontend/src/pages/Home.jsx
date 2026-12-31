@@ -2,7 +2,10 @@
 
 import React, { useContext, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import MenuIcon from '@mui/icons-material/Menu';
+import CloseIcon from '@mui/icons-material/Close';
 import { AuthContext } from '../contexts/AuthContext';
+import BrandLogo from '../components/BrandLogo';
 import '../App.css';
 
 const generateRoomCode = () => {
@@ -43,6 +46,7 @@ export default function Home() {
   const [searchQuery, setSearchQuery] = useState('');
   const [loadingHistory, setLoadingHistory] = useState(false);
   const [historyError, setHistoryError] = useState('');
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -125,8 +129,8 @@ export default function Home() {
     <div>
       <header className="site-header">
         <div className="site-header-inner">
-          <Link to="/" className="brand-wordmark">
-            Apna Video Call
+          <Link to="/" className="brand-wordmark" aria-label="meet.me home">
+            <BrandLogo size={26} />
           </Link>
 
           <nav className="header-nav" aria-label="Workspace navigation">
@@ -146,8 +150,33 @@ export default function Home() {
                 Sign in
               </Link>
             )}
+            <button
+              type="button"
+              className="mobile-menu-btn"
+              onClick={() => setMobileMenuOpen((prev) => !prev)}
+              aria-label={mobileMenuOpen ? 'Close menu' : 'Open menu'}
+              aria-expanded={mobileMenuOpen}
+            >
+              {mobileMenuOpen ? <CloseIcon sx={{ fontSize: 20 }} /> : <MenuIcon sx={{ fontSize: 20 }} />}
+            </button>
           </div>
         </div>
+        {mobileMenuOpen && (
+          <nav className="mobile-nav-sheet" aria-label="Mobile workspace navigation">
+            <Link to="/home" onClick={() => setMobileMenuOpen(false)}>
+              Dashboard
+            </Link>
+            <button
+              type="button"
+              onClick={() => {
+                setMobileMenuOpen(false);
+                handleStartNew();
+              }}
+            >
+              New Instant Room
+            </button>
+          </nav>
+        )}
       </header>
 
       <main className="home-main">
@@ -309,16 +338,20 @@ export default function Home() {
                 <tbody>
                   {filteredMeetings.map((meeting) => (
                     <tr key={meeting.id || meeting.meetingCode}>
-                      <td className="mono">{meeting.meetingCode}</td>
-                      <td>{meeting.title || 'Untitled room'}</td>
-                      <td className="tabular-nums" style={{ color: 'var(--text-secondary)' }}>
+                      <td data-label="Room code" className="mono">{meeting.meetingCode}</td>
+                      <td data-label="Label">{meeting.title || 'Untitled room'}</td>
+                      <td
+                        data-label="Last joined"
+                        className="tabular-nums"
+                        style={{ color: 'var(--text-secondary)' }}
+                      >
                         {formatDate(meeting.date)}
                       </td>
                       <td className="text-right">
                         <button
                           type="button"
                           className="btn-secondary"
-                          style={{ minHeight: 34, padding: '6px 14px', fontSize: '0.825rem' }}
+                          style={{ minHeight: 36, padding: '6px 14px', fontSize: '0.825rem' }}
                           onClick={() => enterRoom(meeting.meetingCode, meeting.title)}
                         >
                           Rejoin

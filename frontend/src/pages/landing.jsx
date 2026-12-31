@@ -3,7 +3,10 @@
 import React, { useContext, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import VideocamOutlinedIcon from '@mui/icons-material/VideocamOutlined';
+import MenuIcon from '@mui/icons-material/Menu';
+import CloseIcon from '@mui/icons-material/Close';
 import { AuthContext } from '../contexts/AuthContext';
+import BrandLogo from '../components/BrandLogo';
 import '../App.css';
 
 const generateRoomCode = () => {
@@ -35,6 +38,7 @@ export default function LandingPage() {
   const [roomInput, setRoomInput] = useState('');
   const [joinError, setJoinError] = useState('');
   const [imgFailed, setImgFailed] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const handleJoinSubmit = (e) => {
     e.preventDefault();
@@ -59,8 +63,8 @@ export default function LandingPage() {
     <div>
       <header className="site-header">
         <div className="site-header-inner">
-          <Link to="/" className="brand-wordmark">
-            Apna Video Call
+          <Link to="/" className="brand-wordmark" aria-label="meet.me home">
+            <BrandLogo size={26} />
           </Link>
 
           <nav className="header-nav" aria-label="Primary navigation">
@@ -79,8 +83,39 @@ export default function LandingPage() {
             >
               {isAuthenticated ? 'Dashboard' : 'Sign in'}
             </Link>
+            <button
+              type="button"
+              className="mobile-menu-btn"
+              onClick={() => setMobileMenuOpen((prev) => !prev)}
+              aria-label={mobileMenuOpen ? 'Close menu' : 'Open menu'}
+              aria-expanded={mobileMenuOpen}
+            >
+              {mobileMenuOpen ? <CloseIcon sx={{ fontSize: 20 }} /> : <MenuIcon sx={{ fontSize: 20 }} />}
+            </button>
           </div>
         </div>
+        {mobileMenuOpen && (
+          <nav className="mobile-nav-sheet" aria-label="Mobile navigation">
+            <a href="#capabilities" onClick={() => setMobileMenuOpen(false)}>
+              Capabilities
+            </a>
+            <a href="#workflow" onClick={() => setMobileMenuOpen(false)}>
+              How it works
+            </a>
+            <a href="#security" onClick={() => setMobileMenuOpen(false)}>
+              Security
+            </a>
+            <button
+              type="button"
+              onClick={() => {
+                setMobileMenuOpen(false);
+                handleInstantCall();
+              }}
+            >
+              Start Guest Room
+            </button>
+          </nav>
+        )}
       </header>
 
       <main className="landing-main">
@@ -272,7 +307,7 @@ export default function LandingPage() {
 
       <footer className="site-footer">
         <div className="site-footer-inner">
-          <span>Apna Video Call · Peer-to-peer WebRTC meetings</span>
+          <span>meet.me · Peer-to-peer WebRTC meetings</span>
           <div className="footer-links">
             <a href="#capabilities">Capabilities</a>
             <a href="#workflow">How it works</a>

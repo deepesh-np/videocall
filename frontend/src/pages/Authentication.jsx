@@ -6,6 +6,7 @@ import VisibilityOutlinedIcon from '@mui/icons-material/VisibilityOutlined';
 import VisibilityOffOutlinedIcon from '@mui/icons-material/VisibilityOffOutlined';
 import VideocamOutlinedIcon from '@mui/icons-material/VideocamOutlined';
 import { AuthContext } from '../contexts/AuthContext';
+import BrandLogo from '../components/BrandLogo';
 import '../App.css';
 
 export default function Authentication() {
@@ -102,8 +103,9 @@ export default function Authentication() {
 
       <main className="auth-form-panel">
         <div className="auth-card">
-          <Link to="/" className="auth-back-link">
-            ← Back to Apna Video Call
+          <Link to="/" className="auth-back-link" style={{ display: 'inline-flex', alignItems: 'center', gap: 10 }}>
+            <span>←</span>
+            <BrandLogo size={22} />
           </Link>
 
           <div className="auth-heading">
