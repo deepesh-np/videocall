@@ -1,0 +1,16 @@
+{
+  "name": "apna-video-call",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "workspaces": [
+    "backend",
+    "frontend"
+  ],
+  "scripts": {
+    "build": "npm run build --workspace=frontend",
+    "dev": "npm run build --workspace=frontend && node backend/src/app.js",
+    "start": "node backend/src/app.js",
+    "lint": "npm run lint --workspace=frontend"
+  }
+}

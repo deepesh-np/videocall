@@ -1,175 +1,241 @@
-import * as React from 'react';
-import Avatar from '@mui/material/Avatar';
-import Button from '@mui/material/Button';
-import CssBaseline from '@mui/material/CssBaseline';
-import TextField from '@mui/material/TextField';
-import FormControlLabel from '@mui/material/FormControlLabel';
-import Checkbox from '@mui/material/Checkbox';
-import Link from '@mui/material/Link';
-import Paper from '@mui/material/Paper';
-import Box from '@mui/material/Box';
-import Grid from '@mui/material/Grid';
-import LockOutlinedIcon from '@mui/icons-material/LockOutlined';
-import Typography from '@mui/material/Typography';
-import { createTheme, ThemeProvider } from '@mui/material/styles';
+/** @format */
+
+import React, { useContext, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import VisibilityOutlinedIcon from '@mui/icons-material/VisibilityOutlined';
+import VisibilityOffOutlinedIcon from '@mui/icons-material/VisibilityOffOutlined';
+import VideocamOutlinedIcon from '@mui/icons-material/VideocamOutlined';
 import { AuthContext } from '../contexts/AuthContext';
-import { Snackbar } from '@mui/material';
-
-
-
-// TODO remove, this demo shouldn't need to reset the theme.
-
-const defaultTheme = createTheme();
+import '../App.css';
 
 export default function Authentication() {
+  const navigate = useNavigate();
+  const { handleRegister, handleLogin } = useContext(AuthContext);
 
-    
+  const [formState, setFormState] = useState(0); // 0 = Sign In, 1 = Sign Up
+  const [name, setName] = useState('');
+  const [username, setUsername] = useState('');
+  const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [error, setError] = useState('');
+  const [message, setMessage] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+  const [imgFailed, setImgFailed] = useState(false);
 
-    const [username, setUsername] = React.useState();
-    const [password, setPassword] = React.useState();
-    const [name, setName] = React.useState();
-    const [error, setError] = React.useState();
-    const [message, setMessage] = React.useState();
+  const switchMode = (nextMode) => {
+    setFormState(nextMode);
+    setError('');
+    setMessage('');
+  };
 
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setError('');
+    setMessage('');
 
-    const [formState, setFormState] = React.useState(0);
+    const cleanUsername = username.trim();
+    const cleanName = name.trim();
 
-    const [open, setOpen] = React.useState(false)
-
-
-    const { handleRegister, handleLogin } = React.useContext(AuthContext);
-
-    let handleAuth = async () => {
-        try {
-            if (formState === 0) {
-
-                let result = await handleLogin(username, password)
-
-
-            }
-            if (formState === 1) {
-                let result = await handleRegister(name, username, password);
-                console.log(result);
-                setUsername("");
-                setMessage(result);
-                setOpen(true);
-                setError("")
-                setFormState(0)
-                setPassword("")
-            }
-        } catch (err) {
-
-            console.log(err);
-            let message = (err.response.data.message);
-            setError(message);
-        }
+    if (formState === 1 && cleanName.length < 2) {
+      setError('Please enter your full name (at least 2 characters).');
+      return;
+    }
+    if (cleanUsername.length < 3) {
+      setError('Username must be at least 3 characters long.');
+      return;
+    }
+    if (formState === 1 && password.length < 8) {
+      setError('Password must be at least 8 characters long.');
+      return;
+    }
+    if (!password) {
+      setError('Please enter your password.');
+      return;
     }
 
+    setSubmitting(true);
+    try {
+      if (formState === 0) {
+        await handleLogin(cleanUsername, password);
+        navigate('/home');
+      } else {
+        const result = await handleRegister(cleanName, cleanUsername, password);
+        setMessage(result || 'Account created. You can now sign in.');
+        setName('');
+        setPassword('');
+        setFormState(0);
+      }
+    } catch (err) {
+      const serverMessage =
+        err?.response?.data?.message ||
+        err?.message ||
+        'Something went wrong. Please try again.';
+      setError(serverMessage);
+    } finally {
+      setSubmitting(false);
+    }
+  };
 
-    return (
-        <ThemeProvider theme={defaultTheme}>
-            <Grid container component="main" sx={{ height: '100vh' }}>
-                <CssBaseline />
-                <Grid
-                    item
-                    xs={false}
-                    sm={4}
-                    md={7}
-                    sx={{
-                        backgroundImage: `url("https://picsum.photos/1920/1080?random")`,
-                        backgroundRepeat: 'no-repeat',
-                        backgroundColor: (t) =>
-                            t.palette.mode === 'light' ? t.palette.grey[50] : t.palette.grey[900],
-                        backgroundSize: 'cover',
-                        backgroundPosition: 'center',
-                    }}
+  return (
+    <div className="auth-layout">
+      <aside className="auth-visual-panel">
+        {!imgFailed ? (
+          <img
+            src="/images/auth_workspace_backdrop.jpg"
+            alt="Quiet studio meeting room with natural daylight"
+            referrerPolicy="no-referrer"
+            onError={() => setImgFailed(true)}
+          />
+        ) : (
+          <div className="media-fallback" style={{ color: '#cbd5e1' }}>
+            <VideocamOutlinedIcon sx={{ fontSize: 40 }} />
+          </div>
+        )}
+        <div className="auth-visual-scrim">
+          <h2>Clear conversations from anywhere.</h2>
+          <p>
+            Save your recent meeting rooms, rejoin past sessions in one click,
+            or invite teammates straight into your browser.
+          </p>
+        </div>
+      </aside>
+
+      <main className="auth-form-panel">
+        <div className="auth-card">
+          <Link to="/" className="auth-back-link">
+            ← Back to Apna Video Call
+          </Link>
+
+          <div className="auth-heading">
+            <h1>{formState === 0 ? 'Sign in' : 'Create account'}</h1>
+            <p>
+              {formState === 0
+                ? 'Access your dashboard and saved meeting history.'
+                : 'Set up your profile to track and rejoin rooms.'}
+            </p>
+          </div>
+
+          <div className="segmented-control" role="tablist" aria-label="Authentication mode">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={formState === 0}
+              className={`segmented-btn ${formState === 0 ? 'active' : ''}`}
+              onClick={() => switchMode(0)}
+            >
+              Sign In
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={formState === 1}
+              className={`segmented-btn ${formState === 1 ? 'active' : ''}`}
+              onClick={() => switchMode(1)}
+            >
+              Sign Up
+            </button>
+          </div>
+
+          <form className="auth-form" onSubmit={handleSubmit} noValidate>
+            {formState === 1 && (
+              <div className="field-group">
+                <label htmlFor="auth-fullname" className="field-label">
+                  Full name
+                </label>
+                <input
+                  id="auth-fullname"
+                  type="text"
+                  className="text-input"
+                  placeholder="Aarav Mehta"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  autoComplete="name"
+                  required
                 />
-                <Grid item xs={12} sm={8} md={5} component={Paper} elevation={6} square>
-                    <Box
-                        sx={{
-                            my: 8,
-                            mx: 4,
-                            display: 'flex',
-                            flexDirection: 'column',
-                            alignItems: 'center',
-                        }}
-                    >
-                        <Avatar sx={{ m: 1, bgcolor: 'secondary.main' }}>
-                            <LockOutlinedIcon />
-                        </Avatar>
+              </div>
+            )}
 
+            <div className="field-group">
+              <label htmlFor="auth-username" className="field-label">
+                Username
+              </label>
+              <input
+                id="auth-username"
+                type="text"
+                className="text-input"
+                placeholder="aarav.mehta"
+                value={username}
+                onChange={(e) => setUsername(e.target.value)}
+                autoComplete="username"
+                required
+              />
+            </div>
 
-                        <div>
-                            <Button variant={formState === 0 ? "contained" : ""} onClick={() => { setFormState(0) }}>
-                                Sign In
-                            </Button>
-                            <Button variant={formState === 1 ? "contained" : ""} onClick={() => { setFormState(1) }}>
-                                Sign Up
-                            </Button>
-                        </div>
+            <div className="field-group">
+              <label htmlFor="auth-password" className="field-label">
+                Password
+              </label>
+              <div className="password-input-wrap">
+                <input
+                  id="auth-password"
+                  type={showPassword ? 'text' : 'password'}
+                  className="text-input"
+                  placeholder={formState === 1 ? 'At least 8 characters' : 'Enter your password'}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  autoComplete={formState === 0 ? 'current-password' : 'new-password'}
+                  required
+                />
+                <button
+                  type="button"
+                  className="password-toggle-btn"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                >
+                  {showPassword ? (
+                    <VisibilityOffOutlinedIcon sx={{ fontSize: 18 }} />
+                  ) : (
+                    <VisibilityOutlinedIcon sx={{ fontSize: 18 }} />
+                  )}
+                </button>
+              </div>
+            </div>
 
-                        <Box component="form" noValidate sx={{ mt: 1 }}>
-                            {formState === 1 ? <TextField
-                                margin="normal"
-                                required
-                                fullWidth
-                                id="username"
-                                label="Full Name"
-                                name="username"
-                                value={name}
-                                autoFocus
-                                onChange={(e) => setName(e.target.value)}
-                            /> : <></>}
+            {error && (
+              <p className="form-error" role="alert">
+                {error}
+              </p>
+            )}
+            {message && (
+              <p className="form-success" role="status">
+                {message}
+              </p>
+            )}
 
-                            <TextField
-                                margin="normal"
-                                required
-                                fullWidth
-                                id="username"
-                                label="Username"
-                                name="username"
-                                value={username}
-                                autoFocus
-                                onChange={(e) => setUsername(e.target.value)}
+            <button
+              type="submit"
+              className="btn-primary"
+              style={{ width: '100%', marginTop: 4 }}
+              disabled={submitting}
+            >
+              {submitting
+                ? formState === 0
+                  ? 'Signing in...'
+                  : 'Creating account...'
+                : formState === 0
+                  ? 'Sign In'
+                  : 'Create Account'}
+            </button>
+          </form>
 
-                            />
-                            <TextField
-                                margin="normal"
-                                required
-                                fullWidth
-                                name="password"
-                                label="Password"
-                                value={password}
-                                type="password"
-                                onChange={(e) => setPassword(e.target.value)}
-
-                                id="password"
-                            />
-
-                            <p style={{ color: "red" }}>{error}</p>
-
-                            <Button
-                                type="button"
-                                fullWidth
-                                variant="contained"
-                                sx={{ mt: 3, mb: 2 }}
-                                onClick={handleAuth}
-                            >
-                                {formState === 0 ? "Login " : "Register"}
-                            </Button>
-
-                        </Box>
-                    </Box>
-                </Grid>
-            </Grid>
-
-            <Snackbar
-
-                open={open}
-                autoHideDuration={4000}
-                message={message}
-            />
-
-        </ThemeProvider>
-    );
+          <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>
+            Just joining a meeting?{' '}
+            <Link to="/" style={{ color: 'var(--accent)', fontWeight: 500 }}>
+              Enter a room code as guest
+            </Link>
+          </p>
+        </div>
+      </main>
+    </div>
+  );
 }

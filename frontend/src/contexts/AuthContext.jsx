@@ -1,59 +1,109 @@
 /** @format */
 
-import HttpStatus from 'http-status';
+import React, { createContext, useCallback, useMemo, useRef, useState } from 'react';
 import axios from 'axios';
-import React, { createContext, useState, useContext } from 'react';
-import { useNavigate } from 'react-router-dom';
 
+// eslint-disable-next-line react-refresh/only-export-components
 export const AuthContext = createContext({});
 
-const client = axios.create({
-  baseURL: 'http://localhost:8000/api/v1/users',
+const api = axios.create({
+  baseURL: '/api/v1/users',
+  headers: {
+    'Content-Type': 'application/json',
+  },
 });
 
 export const AuthProvider = ({ children }) => {
-  const authContext = useContext(AuthContext);
+  // Hold bearer token strictly in JS memory rather than browser storage
+  const tokenRef = useRef(null);
+  const [user, setUser] = useState(null);
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
 
-  const [userData, setUserData] = useState(authContext);
+  const authHeaders = useCallback(() => {
+    return tokenRef.current
+      ? { Authorization: `Bearer ${tokenRef.current}` }
+      : {};
+  }, []);
 
-  const handleRegister = async (name, username, password) => {
-    try {
-      let request = await client.post('/register', {
-        name: name,
-        username: username,
-        password: password,
-      });
+  const handleRegister = useCallback(async (name, username, password) => {
+    const response = await api.post('/register', {
+      name,
+      username,
+      password,
+    });
+    return response.data?.message || 'Account created. Please sign in.';
+  }, []);
 
-      if (request.status === HttpStatus.CREATED) {
-        return request.data.message;
-      }
-    } catch (e) {
-      throw e;
+  const handleLogin = useCallback(async (username, password) => {
+    const response = await api.post('/login', {
+      username,
+      password,
+    });
+    const { token, user: loggedInUser } = response.data || {};
+    if (!token) {
+      throw new Error('Authentication did not return a session token');
     }
-  };
+    tokenRef.current = token;
+    setUser(loggedInUser || { username, name: username });
+    setIsAuthenticated(true);
+    return loggedInUser;
+  }, []);
 
-  const handleLogin = async (username, password) => {
+  const handleLogout = useCallback(async () => {
     try {
-      let request = await client.post('/login', {
-        username: username,
-        password: password,
-      });
-      if (request.status === HttpStatus.OK) {
-        localStorage.setItem('token', request.data.token);
+      if (tokenRef.current) {
+        await api.post('/logout', {}, { headers: authHeaders() });
       }
-    } catch (e) {
-      throw e;
+    } catch {
+      // Clear local session even if server session has already expired
+    } finally {
+      tokenRef.current = null;
+      setUser(null);
+      setIsAuthenticated(false);
     }
-  };
+  }, [authHeaders]);
 
-  const router = useNavigate();
+  const getHistoryOfUser = useCallback(async () => {
+    if (!tokenRef.current) return [];
+    const response = await api.get('/get_all_activity', {
+      headers: authHeaders(),
+    });
+    return Array.isArray(response.data) ? response.data : [];
+  }, [authHeaders]);
 
-  const data = {
-    userData,
-    setUserData,
-    handleRegister,
-    handleLogin
-  };
+  const addToUserHistory = useCallback(
+    async (meetingCode, title = '') => {
+      if (!tokenRef.current) return null;
+      const response = await api.post(
+        '/add_to_activity',
+        { meeting_code: meetingCode, title },
+        { headers: authHeaders() }
+      );
+      return response.data?.meeting || null;
+    },
+    [authHeaders]
+  );
 
-  return <AuthContext.Provider value={data}>{children}</AuthContext.Provider>;
+  const value = useMemo(
+    () => ({
+      user,
+      isAuthenticated,
+      handleRegister,
+      handleLogin,
+      handleLogout,
+      getHistoryOfUser,
+      addToUserHistory,
+    }),
+    [
+      user,
+      isAuthenticated,
+      handleRegister,
+      handleLogin,
+      handleLogout,
+      getHistoryOfUser,
+      addToUserHistory,
+    ]
+  );
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 };

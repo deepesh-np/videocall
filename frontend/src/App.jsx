@@ -1,21 +1,24 @@
 /** @format */
 
+import React from 'react';
 import { Route, BrowserRouter as Router, Routes } from 'react-router-dom';
 import LandingPage from './pages/landing';
 import Authentication from './pages/Authentication';
-import './App.css';
-import { AuthProvider } from './contexts/AuthContext';
+import Home from './pages/Home';
 import VideoMeetComponent from './pages/VideoMeet';
+import { AuthProvider } from './contexts/AuthContext';
+import './App.css';
 
 function App() {
   return (
-    <div className='App'>
+    <div className="app-shell">
       <Router>
         <AuthProvider>
           <Routes>
-            <Route path='/' element={<LandingPage />} />
-            <Route path='/auth' element={<Authentication />} />
-            <Route path='/:url' element={<VideoMeetComponent />} />
+            <Route path="/" element={<LandingPage />} />
+            <Route path="/auth" element={<Authentication />} />
+            <Route path="/home" element={<Home />} />
+            <Route path="/:url" element={<VideoMeetComponent />} />
           </Routes>
         </AuthProvider>
       </Router>
